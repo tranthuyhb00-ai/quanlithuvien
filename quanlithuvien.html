@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Quản lý Thư viện Số VHU</title>
+  <!-- Nạp font Inter hỗ trợ tiếng Việt chuẩn xác -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Nạp Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              700: '#1e3a8a',
+              800: '#172554',
+              900: '#0f172a',
+            },
+            tealbrand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              600: '#0d9488',
+              700: '#0f766e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+    }
+
+    /* Tùy chỉnh thanh cuộn nhẹ nhàng cho bảng */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#f4f6f9] text-slate-800">
+
+  <!-- Thanh điều hướng chính (Header Navigation) -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Logo & Tên hệ thống -->
+        <button type="button" onclick="switchView('home')" class="flex items-center gap-3 text-left rounded-xl focus:outline-none group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-blue-600 flex items-center justify-center shadow-inner shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm sm:text-base font-bold tracking-tight text-white group-hover:text-teal-300 transition-colors">
+              THƯ VIỆN SỐ VHU
+            </div>
+            <div class="text-[11px] text-slate-300 hidden sm:block">
+              Hệ thống Quản lý Thư viện • Tiểu luận Lập trình Web
+            </div>
+          </div>
+        </button>
+
+        <!-- Các tab điều hướng chính -->
+        <nav aria-label="Điều hướng chức năng" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full py-1">
+          <button type="button" data-nav="home" onclick="switchView('home')" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 bg-teal-600 text-white shadow-sm">
+            <span>Trang chủ</span>
+          </button>
+          <button type="button" data-nav="catalog" onclick="switchView('catalog')" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 hover:text-white">
+            <span>Danh mục sách</span>
+          </button>
+          <button type="button" data-nav="loans" onclick="switchView('loans')" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 hover:text-white">
+            <span>Mượn – Trả sách</span>
+          </button>
+          <button type="button" data-nav="admin" onclick="switchView('admin')" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 hover:text-white">
+            <span>Quản trị Kho & Độc giả</span>
+          </button>
+        </nav>
+
+        <!-- Nút khôi phục dữ liệu mẫu -->
+        <button type="button" onclick="resetDemoData()" title="Khôi phục dữ liệu mẫu ban đầu" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700 transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Dữ liệu mẫu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Khu vực thông báo phản hồi trực quan (Toast Banner) -->
+  <div id="toast-container" class="fixed top-20 right-4 sm:right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Nội dung chính -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ========================================================= -->
+    <!-- KHU VỰC 1: TRANG CHỦ (TỔNG QUAN & TÌM KIẾM NHANH)          -->
+    <!-- ========================================================= -->
+    <section id="view-home" class="view-section space-y-7 animate-fade-in">
+      <!-- Banner giới thiệu -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-900 via-slate-900 to-teal-800 text-white p-6 sm:p-10 shadow-lg">
+        <div class="relative z-10 max-w-3xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/30 mb-4">
+            Cổng Tra cứu & Quản lý Tài nguyên Học thuật
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-3">
+            Thư viện Số & Hệ thống Quản lý Thư viện VHU
+          </h1>
+          <p class="text-sm sm:text-base text-slate-200 leading-relaxed mb-6">
+            Tra cứu nhanh giáo trình, sách chuyên ngành và tài liệu tham khảo; theo dõi tình trạng tồn kho theo thời gian thực, lập phiếu mượn – trả sách và quản lý danh mục đầu sách, độc giả tập trung trên một nền tảng trực quan.
+          </p>
+
+          <!-- Ô tìm kiếm nhanh & bộ lọc thể loại -->
+          <div class="bg-white/95 backdrop-blur rounded-2xl p-2.5 sm:p-3 shadow-xl text-slate-800">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <div class="md:col-span-6 relative">
+                <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+                </svg>
+                <input id="home-search-input" type="text" oninput="handleHomeSearch()" placeholder="Tìm theo tên sách, tác giả hoặc mã sách (VD: S001, Web)..." class="w-full pl-10 pr-3 py-2.5 rounded-xl bg-slate-100 focus:bg-white border border-transparent focus:border-teal-600 text-sm outline-none transition-all" />
+              </div>
+              <div class="md:col-span-4">
+                <select id="home-category-select" onchange="handleHomeSearch()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 focus:bg-white border border-transparent focus:border-teal-600 text-sm outline-none transition-all">
+                  <option value="ALL">Tất cả thể loại</option>
+                  <option value="Lập trình Web">Lập trình Web</option>
+                  <option value="Cơ sở dữ liệu">Cơ sở dữ liệu</option>
+                  <option value="Mạng máy tính">Mạng máy tính</option>
+                  <option value="Văn học">Văn học</option>
+                  <option value="Kỹ năng">Kỹ năng</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <button type="button" onclick="goToCatalogWithFilter()" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition-colors shadow-sm">
+                  Tra cứu
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Họa tiết trang trí nền -->
+        <div class="hidden lg:block absolute -right-10 -bottom-14 w-72 h-72 rounded-full bg-teal-400/10 blur-2xl pointer-events-none"></div>
+        <div class="hidden lg:block absolute right-24 -top-12 w-56 h-56 rounded-full bg-blue-400/10 blur-2xl pointer-events-none"></div>
+      </div>
+
+      <!-- 4 thẻ thống kê tổng quan -->
+      <div id="home-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+        <!-- Render động bằng JavaScript -->
+      </div>
+
+      <!-- Kết quả tìm kiếm nhanh (chỉ hiển thị khi người dùng nhập từ khóa hoặc chọn thể loại) -->
+      <div id="home-quick-results-wrap" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Kết quả tìm kiếm nhanh</h2>
+            <p id="home-search-summary" class="text-xs sm:text-sm text-slate-500"></p>
+          </div>
+          <button type="button" onclick="clearHomeSearch()" class="text-xs sm:text-sm font-medium text-teal-700 hover:underline">
+            Xóa bộ lọc
+          </button>
+        </div>
+        <div id="home-quick-results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Khu vực sách nổi bật / mới cập nhật -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Cập nhật thư viện</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-0.5">Đầu sách nổi bật & mới bổ sung</h2>
+          </div>
+          <button type="button" onclick="switchView('catalog')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-teal-50 text-slate-800 hover:text-teal-700 transition-colors">
+            <span>Xem toàn bộ danh mục</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+        <div id="home-featured-books" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- Render động bằng JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- KHU VỰC 2: DANH MỤC SÁCH & CHI TIẾT ĐẦU SÁCH               -->
+    <!-- ========================================================= -->
+    <section id="view-catalog" class="view-section hidden space-y-6 animate-fade-in">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Kho tài nguyên</span>
+          <h1 class="text-2xl font-bold text-slate-900 mt-0.5">Danh mục sách thư viện</h1>
+          <p class="text-sm text-slate-500 mt-1">Nhấn vào từng đầu sách để xem chi tiết nội dung, vị trí kệ và thực hiện mượn nhanh.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input id="catalog-search" type="text" oninput="renderCatalog()" placeholder="Tìm tên sách, tác giả, mã..." class="px-3.5 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none w-full sm:w-60" />
+          <select id="catalog-category" onchange="renderCatalog()" class="px-3.5 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none bg-white">
+            <option value="ALL">Mọi thể loại</option>
+            <option value="Lập trình Web">Lập trình Web</option>
+            <option value="Cơ sở dữ liệu">Cơ sở dữ liệu</option>
+            <option value="Mạng máy tính">Mạng máy tính</option>
+            <option value="Văn học">Văn học</option>
+            <option value="Kỹ năng">Kỹ năng</option>
+          </select>
+          <select id="catalog-status" onchange="renderCatalog()" class="px-3.5 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none bg-white">
+            <option value="ALL">Mọi trạng thái</option>
+            <option value="AVAILABLE">Còn sách</option>
+            <option value="OUT">Hết sách</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="catalog-count-bar" class="text-xs sm:text-sm text-slate-600 font-medium px-1"></div>
+
+      <!-- Lưới danh sách đầu sách -->
+      <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Render động bằng JavaScript -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- KHU VỰC 3: QUẢN LÝ MƯỢN – TRẢ SÁCH (PHIẾU MƯỢN)           -->
+    <!-- ========================================================= -->
+    <section id="view-loans" class="view-section hidden space-y-6 animate-fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Nghiệp vụ lưu thông</span>
+        <h1 class="text-2xl font-bold text-slate-900 mt-0.5">Quản lý Mượn – Trả sách</h1>
+        <p class="text-sm text-slate-500 mt-1">Tạo phiếu mượn mới cho độc giả, theo dõi hạn trả và xử lý trả sách hoặc gia hạn trực tiếp.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Form tạo phiếu mượn mới -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+          <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+            <span>Tạo phiếu mượn mới</span>
+          </h2>
+
+          <form id="loan-form" onsubmit="handleCreateLoan(event)" class="space-y-4">
+            <div>
+              <label for="loan-reader" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Chọn độc giả</label>
+              <select id="loan-reader" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none bg-white">
+                <!-- Nạp danh sách độc giả -->
+              </select>
+            </div>
+
+            <div>
+              <label for="loan-book" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Chọn đầu sách (Còn tồn kho)</label>
+              <select id="loan-book" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none bg-white">
+                <!-- Nạp danh sách sách còn tồn kho -->
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
+              <div>
+                <label for="loan-borrow-date" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Ngày mượn</label>
+                <input id="loan-borrow-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none" />
+              </div>
+              <div>
+                <label for="loan-due-date" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Ngày hẹn trả</label>
+                <input id="loan-due-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-semibold text-sm shadow-sm transition-colors">
+              Lập phiếu mượn
+            </button>
+          </form>
+        </div>
+
+        <!-- Danh sách phiếu mượn -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-bold text-slate-900">Danh sách phiếu mượn</h2>
+            <div class="flex flex-wrap items-center gap-1.5" id="loan-filter-pills">
+              <button type="button" data-loan-filter="ALL" onclick="setLoanFilter('ALL')" class="loan-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white">Tất cả</button>
+              <button type="button" data-loan-filter="Đang mượn" onclick="setLoanFilter('Đang mượn')" class="loan-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Đang mượn</button>
+              <button type="button" data-loan-filter="Quá hạn" onclick="setLoanFilter('Quá hạn')" class="loan-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Quá hạn</button>
+              <button type="button" data-loan-filter="Đã trả" onclick="setLoanFilter('Đã trả')" class="loan-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Đã trả</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                  <th class="py-3 px-3 rounded-tl-xl">Mã phiếu</th>
+                  <th class="py-3 px-3">Độc giả</th>
+                  <th class="py-3 px-3">Đầu sách</th>
+                  <th class="py-3 px-3">Ngày mượn / Hẹn trả</th>
+                  <th class="py-3 px-3">Trạng thái</th>
+                  <th class="py-3 px-3 text-right rounded-tr-xl">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="loans-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Render động bằng JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- KHU VỰC 4: QUẢN TRỊ KHO SÁCH & ĐỘC GIẢ                    -->
+    <!-- ========================================================= -->
+    <section id="view-admin" class="view-section hidden space-y-6 animate-fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Điều hành hệ thống</span>
+          <h1 class="text-2xl font-bold text-slate-900 mt-0.5">Quản trị Kho sách & Độc giả</h1>
+          <p class="text-sm text-slate-500 mt-1">Thêm mới, chỉnh sửa hoặc xóa đầu sách trong kho và theo dõi danh sách thẻ độc giả.</p>
+        </div>
+
+        <!-- Chuyển đổi tab con trong Quản trị -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+          <button type="button" id="subtab-books" onclick="switchAdminSubtab('books')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all">
+            Quản lý Kho sách
+          </button>
+          <button type="button" id="subtab-readers" onclick="switchAdminSubtab('readers')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
+            Danh sách Độc giả
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab con A: Quản lý Kho sách -->
+      <div id="admin-panel-books" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Form thêm / sửa đầu sách -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="book-form-title" class="text-lg font-bold text-slate-900">Thêm đầu sách mới</h2>
+            <button type="button" id="cancel-edit-book-btn" onclick="resetBookForm()" class="hidden text-xs font-semibold text-rose-600 hover:underline">
+              Hủy sửa
+            </button>
+          </div>
+
+          <form id="book-form" onsubmit="handleSaveBook(event)" class="space-y-3.5">
+            <input type="hidden" id="editing-book-original-code" value="" />
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="book-code" class="block text-xs font-semibold text-slate-600 mb-1">Mã sách *</label>
+                <input id="book-code" type="text" required placeholder="VD: S011" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none uppercase" />
+              </div>
+              <div>
+                <label for="book-year" class="block text-xs font-semibold text-slate-600 mb-1">Năm XB *</label>
+                <input id="book-year" type="number" min="1990" max="2030" required value="2025" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label for="book-title" class="block text-xs font-semibold text-slate-600 mb-1">Tên sách *</label>
+              <input id="book-title" type="text" required placeholder="Nhập tên đầu sách..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none" />
+            </div>
+
+            <div>
+              <label for="book-author" class="block text-xs font-semibold text-slate-600 mb-1">Tác giả *</label>
+              <input id="book-author" type="text" required placeholder="Tên tác giả hoặc nhóm tác giả..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="book-category" class="block text-xs font-semibold text-slate-600 mb-1">Thể loại *</label>
+                <select id="book-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none bg-white">
+                  <option value="Lập trình Web">Lập trình Web</option>
+                  <option value="Cơ sở dữ liệu">Cơ sở dữ liệu</option>
+                  <option value="Mạng máy tính">Mạng máy tính</option>
+                  <option value="Văn học">Văn học</option>
+                  <option value="Kỹ năng">Kỹ năng</option>
+                </select>
+              </div>
+              <div>
+                <label for="book-quantity" class="block text-xs font-semibold text-slate-600 mb-1">Số lượng tồn *</label>
+                <input id="book-quantity" type="number" min="0" max="500" required value="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label for="book-shelf" class="block text-xs font-semibold text-slate-600 mb-1">Vị trí kệ sách *</label>
+              <input id="book-shelf" type="text" required placeholder="VD: Kệ A2 - Tầng 2" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none" />
+            </div>
+
+            <div>
+              <label for="book-desc" class="block text-xs font-semibold text-slate-600 mb-1">Mô tả tóm tắt</label>
+              <textarea id="book-desc" rows="2" placeholder="Tóm tắt nội dung chính của tài liệu..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-teal-600 text-sm outline-none resize-none"></textarea>
+            </div>
+
+            <button id="book-submit-btn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition-colors">
+              Thêm vào kho sách
+            </button>
+          </form>
+        </div>
+
+        <!-- Bảng quản lý kho sách -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg font-bold text-slate-900">Danh sách đầu sách trong kho</h2>
+            <span id="admin-books-total-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                  <th class="py-3 px-3 rounded-tl-xl">Mã</th>
+                  <th class="py-3 px-3">Tên sách & Tác giả</th>
+                  <th class="py-3 px-3">Thể loại</th>
+                  <th class="py-3 px-3">Kệ sách</th>
+                  <th class="py-3 px-3 text-center">Tồn kho</th>
+                  <th class="py-3 px-3 text-right rounded-tr-xl">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="admin-books-tbody" class="divide-y divide-slate-100 text-sm">
+                <!-- Render động bằng JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab con B: Danh sách Độc giả -->
+      <div id="admin-panel-readers" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Danh sách độc giả đăng ký thẻ thư viện</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Số sách đang mượn được cập nhật tự động theo phiếu mượn hiện hành.</p>
+          </div>
+          <span id="admin-readers-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200"></span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                <th class="py-3 px-4 rounded-tl-xl">Mã thẻ</th>
+                <th class="py-3 px-4">Họ và tên</th>
+                <th class="py-3 px-4">Lớp / Khoa</th>
+                <th class="py-3 px-4 text-center">Đang mượn</th>
+                <th class="py-3 px-4 rounded-tr-xl">Trạng thái thẻ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-readers-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Render động bằng JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Chân trang (Footer) -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-500">
+      <div>
+        <span class="font-semibold text-slate-700">Hệ thống Quản lý Thư viện Số VHU</span> — Sản phẩm minh họa báo cáo tiểu luận môn Lập trình Web.
+      </div>
+      <div class="text-slate-600 font-medium">
+        Sinh viên thực hiện: <span class="text-slate-900 font-semibold">Trần Thu Y</span> • MSSV: <span class="text-slate-900 font-semibold">241A010296</span> • GVHD: TS. Nguyễn Quang Tấn
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal Chi tiết đầu sách -->
+  <div id="book-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onclick="closeBookModal(event)">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-4 p-5 sm:p-6 bg-gradient-to-r from-slate-900 to-blue-900 text-white">
+        <div>
+          <div class="flex items-center gap-2 mb-1.5">
+            <span id="modal-book-code" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-teal-500/20 text-teal-200 border border-teal-400/30"></span>
+            <span id="modal-book-category" class="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-white/10 text-slate-200"></span>
+          </div>
+          <h3 id="modal-book-title" class="text-lg sm:text-xl font-bold leading-snug"></h3>
+          <p id="modal-book-author" class="text-xs sm:text-sm text-slate-300 mt-1"></p>
+        </div>
+        <button type="button" onclick="closeBookModal()" aria-label="Đóng cửa sổ chi tiết" class="p-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-[11px] uppercase font-semibold text-slate-400">Năm xuất bản</div>
+            <div id="modal-book-year" class="text-sm font-bold text-slate-800 mt-0.5"></div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-[11px] uppercase font-semibold text-slate-400">Vị trí kệ</div>
+            <div id="modal-book-shelf" class="text-sm font-bold text-slate-800 mt-0.5"></div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-[11px] uppercase font-semibold text-slate-400">Tồn kho</div>
+            <div id="modal-book-stock" class="text-sm font-bold mt-0.5"></div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Mô tả tóm tắt</h4>
+          <p id="modal-book-desc" class="text-sm text-slate-700 leading-relaxed bg-slate-50/70 p-3.5 rounded-xl border border-slate-100"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeBookModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+            Đóng
+          </button>
+          <button type="button" id="modal-quick-borrow-btn" onclick="quickBorrowFromModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+            Mượn sách ngay
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal xác nhận xóa sách (thay thế confirm() trình duyệt) -->
+  <div id="delete-book-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onclick="closeDeleteModal(event)">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fade-in" onclick="event.stopPropagation()">
+      <h3 class="text-lg font-bold text-slate-900">Xác nhận xóa đầu sách</h3>
+      <p id="delete-book-message" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2.5 mt-6">
+        <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+          Hủy bỏ
+        </button>
+        <button type="button" id="confirm-delete-book-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm">
+          Xóa đầu sách
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DỮ LIỆU MẪU BAN ĐẦU (10 ĐẦU SÁCH, 6 ĐỘC GIẢ, 6 PHIẾU MƯỢN)
+    // =========================================================================
+    const INITIAL_BOOKS = [
+      {
+        code: 'S001',
+        title: 'Thiết kế & Lập trình Web Hiện đại',
+        author: 'TS. Trần Minh Khoa',
+        category: 'Lập trình Web',
+        year: 2025,
+        quantity: 8,
+        shelf: 'Kệ CNTT-01 • Tầng 2',
+        featured: true,
+        description: 'Giáo trình toàn diện về HTML5, CSS3, bố cục Responsive, JavaScript hiện đại và tư duy xây dựng giao diện ứng dụng web tương tác.'
+      },
+      {
+        code: 'S002',
+        title: 'Hệ quản trị Cơ sở dữ liệu Quan hệ',
+        author: 'ThS. Lê Hoàng Nam',
+        category: 'Cơ sở dữ liệu',
+        year: 2024,
+        quantity: 5,
+        shelf: 'Kệ CNTT-02 • Tầng 2',
+        featured: true,
+        description: 'Trình bày mô hình thực thể liên kết ER, chuẩn hóa dữ liệu, ngôn ngữ truy vấn SQL, tối ưu chỉ mục và quản lý giao dịch.'
+      },
+      {
+        code: 'S003',
+        title: 'Mạng Máy tính & Giao thức Internet',
+        author: 'PGS.TS. Phạm Văn Hưng',
+        category: 'Mạng máy tính',
+        year: 2023,
+        quantity: 3,
+        shelf: 'Kệ CNTT-03 • Tầng 2',
+        featured: true,
+        description: 'Phân tích kiến trúc phân tầng OSI và TCP/IP, định tuyến, chuyển mạch, DNS, HTTP/HTTPS và bảo mật mạng cơ bản.'
+      },
+      {
+        code: 'S004',
+        title: 'Kiến trúc Giao diện Người dùng (UI/UX)',
+        author: 'Nguyễn Thị Mai Anh',
+        category: 'Lập trình Web',
+        year: 2025,
+        quantity: 6,
+        shelf: 'Kệ CNTT-01 • Tầng 2',
+        featured: false,
+        description: 'Hướng dẫn thiết kế hệ thống thành phần, phân cấp thị giác, khả năng tiếp cận và kiểm thử trải nghiệm người dùng trên web.'
+      },
+      {
+        code: 'S005',
+        title: 'Thiết kế & Tối ưu Cơ sở dữ liệu Phân tán',
+        author: 'TS. Đỗ Quốc Bảo',
+        category: 'Cơ sở dữ liệu',
+        year: 2024,
+        quantity: 0,
+        shelf: 'Kệ CNTT-02 • Tầng 2',
+        featured: false,
+        description: 'Cung cấp kiến thức chuyên sâu về phân mảnh dữ liệu, nhân bản, đồng bộ hóa và đánh giá hiệu năng truy vấn quy mô lớn.'
+      },
+      {
+        code: 'S006',
+        title: 'An toàn thông tin & Bảo mật Ứng dụng Web',
+        author: 'ThS. Vũ Đức Thắng',
+        category: 'Mạng máy tính',
+        year: 2025,
+        quantity: 4,
+        shelf: 'Kệ CNTT-04 • Tầng 2',
+        featured: false,
+        description: 'Nhận diện và phòng chống các lỗ hổng phổ biến trên ứng dụng web, xác thực phiên làm việc và mã hóa dữ liệu truyền tải.'
+      },
+      {
+        code: 'S007',
+        title: 'Mùa Hè Trên Những Cánh Đồng',
+        author: 'Nguyễn Ngọc Tư',
+        category: 'Văn học',
+        year: 2022,
+        quantity: 7,
+        shelf: 'Kệ VH-05 • Tầng 1',
+        featured: true,
+        description: 'Tuyển tập truyện ngắn giàu chất tự sự, khắc họa đời sống con người vùng sông nước Nam Bộ tinh tế và sâu lắng.'
+      },
+      {
+        code: 'S008',
+        title: 'Tuổi Trẻ Đáng Giá Bao Nhiêu',
+        author: 'Rosie Nguyễn',
+        category: 'Kỹ năng',
+        year: 2023,
+        quantity: 9,
+        shelf: 'Kệ KN-02 • Tầng 1',
+        featured: false,
+        description: 'Những chia sẻ thực tế về tự học, rèn luyện kỹ năng đọc sách, ngoại ngữ và định hướng phát triển bản thân cho sinh viên.'
+      },
+      {
+        code: 'S009',
+        title: 'Tư duy Phản biện & Giải quyết Vấn đề',
+        author: 'TS. Bùi Thanh Hà',
+        category: 'Kỹ năng',
+        year: 2024,
+        quantity: 6,
+        shelf: 'Kệ KN-03 • Tầng 1',
+        featured: false,
+        description: 'Phương pháp phân tích lập luận, đặt câu hỏi khoa học và ra quyết định hiệu quả trong học tập lẫn công việc.'
+      },
+      {
+        code: 'S010',
+        title: 'Đất Rừng Phương Nam (Ấn bản Chú thích)',
+        author: 'Đoàn Giỏi',
+        category: 'Văn học',
+        year: 2023,
+        quantity: 2,
+        shelf: 'Kệ VH-01 • Tầng 1',
+        featured: false,
+        description: 'Tác phẩm văn học thiếu nhi kinh điển gắn liền với thiên nhiên hoang dã và nghĩa tình sâu nặng miền Tây Nam Bộ.'
+      }
+    ];
+
+    const INITIAL_READERS = [
+      { id: 'DG001', name: 'Trần Thu Y', classDept: '24DH-CNTT1 • Khoa CNTT', active: true },
+      { id: 'DG002', name: 'Nguyễn Minh Tuấn', classDept: '24DH-CNTT1 • Khoa CNTT', active: true },
+      { id: 'DG003', name: 'Lê Ngọc Khánh Linh', classDept: '23DH-QTKD2 • Khoa QTKD', active: true },
+      { id: 'DG004', name: 'Phạm Gia Huy', classDept: '24DH-CNTT2 • Khoa CNTT', active: true },
+      { id: 'DG005', name: 'Đặng Mỹ Duyên', classDept: '23DH-NNA1 • Khoa Ngoại ngữ', active: true },
+      { id: 'DG006', name: 'Hoàng Quốc Việt', classDept: '22DH-CNTT1 • Khoa CNTT', active: false }
+    ];
+
+    const INITIAL_LOANS = [
+      {
+        id: 'PM101',
+        readerId: 'DG001',
+        bookCode: 'S001',
+        borrowDate: '2026-12-01',
+        dueDate: '2026-12-15',
+        status: 'Đang mượn'
+      },
+      {
+        id: 'PM102',
+        readerId: 'DG002',
+        bookCode: 'S002',
+        borrowDate: '2026-11-15',
+        dueDate: '2026-11-29',
+        status: 'Quá hạn'
+      },
+      {
+        id: 'PM103',
+        readerId: 'DG003',
+        bookCode: 'S007',
+        borrowDate: '2026-12-05',
+        dueDate: '2026-12-19',
+        status: 'Đang mượn'
+      },
+      {
+        id: 'PM104',
+        readerId: 'DG004',
+        bookCode: 'S003',
+        borrowDate: '2026-11-20',
+        dueDate: '2026-12-04',
+        status: 'Quá hạn'
+      },
+      {
+        id: 'PM105',
+        readerId: 'DG005',
+        bookCode: 'S008',
+        borrowDate: '2026-11-10',
+        dueDate: '2026-11-24',
+        status: 'Đã trả'
+      },
+      {
+        id: 'PM106',
+        readerId: 'DG001',
+        bookCode: 'S004',
+        borrowDate: '2026-11-05',
+        dueDate: '2026-11-19',
+        status: 'Đã trả'
+      }
+    ];
+
+    // Trạng thái ứng dụng trong bộ nhớ phiên làm việc
+    let state = {
+      books: structuredClone(INITIAL_BOOKS),
+      readers: structuredClone(INITIAL_READERS),
+      loans: structuredClone(INITIAL_LOANS),
+      currentView: 'home',
+      loanFilter: 'ALL',
+      modalBookCode: null,
+      pendingDeleteBookCode: null
+    };
+
+    // =========================================================================
+    // HÀM TIỆN ÍCH & THÔNG BÁO PHẢN HỒI
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-slate-900 text-white border-l-4 border-teal-400',
+        warning: 'bg-amber-50 text-amber-950 border border-amber-300 border-l-4 border-l-amber-500',
+        error: 'bg-rose-50 text-rose-950 border border-rose-300 border-l-4 border-l-rose-600'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 animate-fade-in ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        <span>${escapeHtml(message)}</span>
+        <button type="button" onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100 font-bold text-base leading-none">&times;</button>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        if (toast.parentElement) {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 250);
+        }
+      }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatDateVN(isoDate) {
+      if (!isoDate) return '—';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function addDaysToDate(isoDate, days) {
+      const date = new Date(isoDate + 'T00:00:00');
+      if (Number.isNaN(date.getTime())) return isoDate;
+      date.setDate(date.getDate() + days);
+      return date.toISOString().split('T')[0];
+    }
+
+    function getReaderById(id) {
+      return state.readers.find((r) => r.id === id) || { id, name: 'Độc giả không xác định', classDept: '—', active: false };
+    }
+
+    function getBookByCode(code) {
+      return state.books.find((b) => b.code.toUpperCase() === String(code).toUpperCase());
+    }
+
+    function countReaderActiveLoans(readerId) {
+      return state.loans.filter((l) => l.readerId === readerId && (l.status === 'Đang mượn' || l.status === 'Quá hạn')).length;
+    }
+
+    // =========================================================================
+    // ĐIỀU HƯỚNG GIỮA CÁC KHU VỰC CHỨC NĂNG
+    // =========================================================================
+    function switchView(viewName) {
+      state.currentView = viewName;
+
+      document.querySelectorAll('.view-section').forEach((sec) => {
+        sec.classList.add('hidden');
+      });
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-nav') === viewName;
+        if (isActive) {
+          btn.className = 'nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 bg-teal-600 text-white shadow-sm';
+        } else {
+          btn.className = 'nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 hover:text-white';
+        }
+      });
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchAdminSubtab(tab) {
+      const booksPanel = document.getElementById('admin-panel-books');
+      const readersPanel = document.getElementById('admin-panel-readers');
+      const booksBtn = document.getElementById('subtab-books');
+      const readersBtn = document.getElementById('subtab-readers');
+
+      if (tab === 'books') {
+        booksPanel.classList.remove('hidden');
+        readersPanel.classList.add('hidden');
+        booksBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all';
+        readersBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      } else {
+        booksPanel.classList.add('hidden');
+        readersPanel.classList.remove('hidden');
+        readersBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all';
+        booksBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      }
+      renderAdminReaders();
+    }
+
+    // =========================================================================
+    // RENDER TRANG CHỦ (THỐNG KÊ, TÌM KIẾM NHANH, SÁCH NỔI BẬT)
+    // =========================================================================
+    function renderHomeStats() {
+      const totalBooks = state.books.length;
+      const totalCopies = state.books.reduce((sum, b) => sum + Number(b.quantity || 0), 0);
+      const activeBorrowing = state.loans.filter((l) => l.status === 'Đang mượn' || l.status === 'Quá hạn').length;
+      const activeReaders = state.readers.filter((r) => r.active).length;
+      const overdueLoans = state.loans.filter((l) => l.status === 'Quá hạn').length;
+
+      const stats = [
+        {
+          label: 'Tổng đầu sách',
+          value: totalBooks,
+          sub: `${totalCopies} cuốn hiện có trong kho`,
+          badgeBg: 'bg-blue-50 text-blue-900 border-blue-200/70',
+          accent: 'text-blue-900'
+        },
+        {
+          label: 'Đang cho mượn',
+          value: activeBorrowing,
+          sub: 'Phiếu mượn đang lưu hành',
+          badgeBg: 'bg-teal-50 text-teal-800 border-teal-200/70',
+          accent: 'text-teal-700'
+        },
+        {
+          label: 'Độc giả hoạt động',
+          value: activeReaders,
+          sub: `Trên tổng ${state.readers.length} thẻ độc giả`,
+          badgeBg: 'bg-indigo-50 text-indigo-900 border-indigo-200/70',
+          accent: 'text-indigo-900'
+        },
+        {
+          label: 'Sách quá hạn',
+          value: overdueLoans,
+          sub: 'Cần nhắc nhở trả tài liệu',
+          badgeBg: 'bg-rose-50 text-rose-800 border-rose-200/70',
+          accent: 'text-rose-700'
+        }
+      ];
+
+      document.getElementById('home-stats-grid').innerHTML = stats.map((s) => `
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">${escapeHtml(s.label)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${s.badgeBg}">Hệ thống</span>
+          </div>
+          <div class="text-3xl font-extrabold ${s.accent} tracking-tight">${s.value}</div>
+          <div class="text-xs text-slate-500 mt-1.5">${escapeHtml(s.sub)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderBookCardCompact(book) {
+      const isAvailable = Number(book.quantity) > 0;
+      return `
+        <div onclick="openBookModal('${escapeHtml(book.code)}')" class="cursor-pointer group rounded-2xl border border-slate-200/90 bg-slate-50/40 hover:bg-white p-4 transition-all hover:shadow-md hover:border-teal-400 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-blue-900/10 text-blue-950">${escapeHtml(book.code)}</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${isAvailable ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${isAvailable ? `Còn ${book.quantity} cuốn` : 'Hết sách'}
+              </span>
+            </div>
+            <h3 class="font-bold text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-2 text-base leading-snug">
+              ${escapeHtml(book.title)}
+            </h3>
+            <p class="text-xs text-slate-500 mt-1">${escapeHtml(book.author)} • ${book.year}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs">
+            <span class="font-medium text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">${escapeHtml(book.category)}</span>
+            <span class="font-semibold text-slate-600 group-hover:translate-x-0.5 transition-transform">Chi tiết &rarr;</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHomeFeatured() {
+      const featured = state.books.filter((b) => b.featured);
+      const list = featured.length >= 4 ? featured.slice(0, 4) : state.books.slice(0, 4);
+      document.getElementById('home-featured-books').innerHTML = list.map(renderBookCardCompact).join('');
+    }
+
+    function handleHomeSearch() {
+      const query = document.getElementById('home-search-input').value.trim().toLowerCase();
+      const category = document.getElementById('home-category-select').value;
+      const wrap = document.getElementById('home-quick-results-wrap');
+      const resultsEl = document.getElementById('home-quick-results');
+      const summaryEl = document.getElementById('home-search-summary');
+
+      if (!query && category === 'ALL') {
+        wrap.classList.add('hidden');
+        return;
+      }
+
+      const matches = state.books.filter((b) => {
+        const matchCategory = category === 'ALL' || b.category === category;
+        const matchText = !query ||
+          b.title.toLowerCase().includes(query) ||
+          b.author.toLowerCase().includes(query) ||
+          b.code.toLowerCase().includes(query);
+        return matchCategory && matchText;
+      });
+
+      wrap.classList.remove('hidden');
+      summaryEl.textContent = `Tìm thấy ${matches.length} đầu sách phù hợp${query ? ` với từ khóa "${query}"` : ''}${category !== 'ALL' ? ` thuộc thể loại ${category}` : ''}.`;
+
+      if (matches.length === 0) {
+        resultsEl.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-500">Không tìm thấy đầu sách nào khớp với điều kiện tìm kiếm.</div>`;
+      } else {
+        resultsEl.innerHTML = matches.map(renderBookCardCompact).join('');
+      }
+    }
+
+    function clearHomeSearch() {
+      document.getElementById('home-search-input').value = '';
+      document.getElementById('home-category-select').value = 'ALL';
+      document.getElementById('home-quick-results-wrap').classList.add('hidden');
+    }
+
+    function goToCatalogWithFilter() {
+      const q = document.getElementById('home-search-input').value;
+      const cat = document.getElementById('home-category-select').value;
+      document.getElementById('catalog-search').value = q;
+      document.getElementById('catalog-category').value = cat;
+      switchView('catalog');
+    }
+
+    // =========================================================================
+    // RENDER DANH MỤC SÁCH & MODAL CHI TIẾT
+    // =========================================================================
+    function renderCatalog() {
+      const q = (document.getElementById('catalog-search')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('catalog-category')?.value || 'ALL';
+      const status = document.getElementById('catalog-status')?.value || 'ALL';
+
+      const filtered = state.books.filter((b) => {
+        const matchQ = !q ||
+          b.title.toLowerCase().includes(q) ||
+          b.author.toLowerCase().includes(q) ||
+          b.code.toLowerCase().includes(q);
+        const matchCat = cat === 'ALL' || b.category === cat;
+        const matchStatus =
+          status === 'ALL' ||
+          (status === 'AVAILABLE' && Number(b.quantity) > 0) ||
+          (status === 'OUT' && Number(b.quantity) <= 0);
+        return matchQ && matchCat && matchStatus;
+      });
+
+      document.getElementById('catalog-count-bar').textContent = `Đang hiển thị ${filtered.length} / ${state.books.length} đầu sách trong hệ thống.`;
+
+      const grid = document.getElementById('catalog-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <p class="text-slate-600 font-medium">Không có đầu sách nào khớp với bộ lọc hiện tại.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((book) => {
+        const available = Number(book.quantity) > 0;
+        return `
+          <article onclick="openBookModal('${escapeHtml(book.code)}')" class="cursor-pointer bg-white rounded-2xl border border-slate-200/90 hover:border-teal-500 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800">${escapeHtml(book.code)}</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${available ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                  ${available ? `Còn sách (${book.quantity})` : 'Hết sách'}
+                </span>
+              </div>
+              <h2 class="text-base font-bold text-slate-900 leading-snug mb-1">${escapeHtml(book.title)}</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mb-3">${escapeHtml(book.author)} • XB ${book.year}</p>
+              <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(book.description || 'Tài liệu tham khảo phục vụ học tập và nghiên cứu.')}</p>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg">${escapeHtml(book.category)}</span>
+              <span class="text-slate-500 truncate max-w-[130px]" title="${escapeHtml(book.shelf)}">${escapeHtml(book.shelf)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openBookModal(code) {
+      const book = getBookByCode(code);
+      if (!book) return;
+      state.modalBookCode = book.code;
+
+      const available = Number(book.quantity) > 0;
+      document.getElementById('modal-book-code').textContent = book.code;
+      document.getElementById('modal-book-category').textContent = book.category;
+      document.getElementById('modal-book-title').textContent = book.title;
+      document.getElementById('modal-book-author').textContent = `Tác giả: ${book.author}`;
+      document.getElementById('modal-book-year').textContent = book.year;
+      document.getElementById('modal-book-shelf').textContent = book.shelf;
+
+      const stockEl = document.getElementById('modal-book-stock');
+      stockEl.textContent = available ? `Còn ${book.quantity} cuốn` : 'Hết sách';
+      stockEl.className = `text-sm font-bold mt-0.5 ${available ? 'text-emerald-700' : 'text-rose-700'}`;
+
+      document.getElementById('modal-book-desc').textContent = book.description || 'Chưa có mô tả chi tiết cho đầu sách này.';
+
+      const quickBtn = document.getElementById('modal-quick-borrow-btn');
+      quickBtn.disabled = !available;
+      quickBtn.textContent = available ? 'Mượn sách ngay' : 'Tạm hết sách';
+
+      const modal = document.getElementById('book-detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBookModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById('book-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.modalBookCode = null;
+    }
+
+    function quickBorrowFromModal() {
+      const code = state.modalBookCode;
+      if (!code) return;
+      closeBookModal();
+      switchView('loans');
+      const selectEl = document.getElementById('loan-book');
+      if (selectEl) {
+        const optionExists = Array.from(selectEl.options).some((o) => o.value === code);
+        if (optionExists) {
+          selectEl.value = code;
+          showToast(`Đã chọn sách ${code} vào biểu mẫu tạo phiếu mượn.`, 'success');
+        }
+      }
+    }
+
+    // =========================================================================
+    // QUẢN LÝ MƯỢN – TRẢ SÁCH (PHIẾU MƯỢN)
+    // =========================================================================
+    function populateLoanFormOptions() {
+      const readerSelect = document.getElementById('loan-reader');
+      const bookSelect = document.getElementById('loan-book');
+
+      const activeReaders = state.readers.filter((r) => r.active);
+      readerSelect.innerHTML = activeReaders.map((r) =>
+        `<option value="${escapeHtml(r.id)}">${escapeHtml(r.id)} — ${escapeHtml(r.name)} (${escapeHtml(r.classDept.split('•')[0].trim())})</option>`
+      ).join('');
+
+      const availableBooks = state.books.filter((b) => Number(b.quantity) > 0);
+      if (availableBooks.length === 0) {
+        bookSelect.innerHTML = `<option value="">Hiện không còn đầu sách nào còn tồn kho</option>`;
+        bookSelect.disabled = true;
+      } else {
+        bookSelect.disabled = false;
+        bookSelect.innerHTML = availableBooks.map((b) =>
+          `<option value="${escapeHtml(b.code)}">${escapeHtml(b.code)} — ${escapeHtml(b.title)} (Còn ${b.quantity})</option>`
+        ).join('');
+      }
+
+      const borrowInput = document.getElementById('loan-borrow-date');
+      const dueInput = document.getElementById('loan-due-date');
+      if (!borrowInput.value) {
+        const todayStr = new Date().toISOString().split('T')[0];
+        borrowInput.value = todayStr;
+        dueInput.value = addDaysToDate(todayStr, 14);
+      }
+    }
+
+    function handleCreateLoan(event) {
+      event.preventDefault();
+      const readerId = document.getElementById('loan-reader').value;
+      const bookCode = document.getElementById('loan-book').value;
+      const borrowDate = document.getElementById('loan-borrow-date').value;
+      const dueDate = document.getElementById('loan-due-date').value;
+
+      if (!readerId || !bookCode) {
+        showToast('Vui lòng chọn đầy đủ độc giả và đầu sách còn tồn kho.', 'error');
+        return;
+      }
+      if (dueDate < borrowDate) {
+        showToast('Ngày hẹn trả không được nhỏ hơn ngày mượn.', 'error');
+        return;
+      }
+
+      const book = getBookByCode(bookCode);
+      if (!book || Number(book.quantity) <= 0) {
+        showToast('Đầu sách đã hết tồn kho, không thể lập phiếu mượn.', 'error');
+        return;
+      }
+
+      // Sinh mã phiếu mới
+      const nextNum = 101 + state.loans.length;
+      const newLoanId = `PM${nextNum}`;
+
+      // Xác định trạng thái ban đầu nếu ngày hẹn trả đã qua
+      const todayStr = new Date().toISOString().split('T')[0];
+      const initialStatus = dueDate < todayStr ? 'Quá hạn' : 'Đang mượn';
+
+      state.loans.unshift({
+        id: newLoanId,
+        readerId,
+        bookCode: book.code,
+        borrowDate,
+        dueDate,
+        status: initialStatus
+      });
+
+      // Giảm số lượng tồn kho
+      book.quantity = Number(book.quantity) - 1;
+
+      renderAll();
+      showToast(`Đã lập phiếu mượn ${newLoanId} cho sách "${book.title}". Tồn kho còn ${book.quantity} cuốn.`, 'success');
+    }
+
+    function setLoanFilter(filter) {
+      state.loanFilter = filter;
+      document.querySelectorAll('.loan-filter-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-loan-filter') === filter;
+        btn.className = active
+          ? 'loan-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white'
+          : 'loan-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      renderLoansTable();
+    }
+
+    function returnLoanBook(loanId) {
+      const loan = state.loans.find((l) => l.id === loanId);
+      if (!loan || loan.status === 'Đã trả') return;
+
+      loan.status = 'Đã trả';
+      const book = getBookByCode(loan.bookCode);
+      if (book) {
+        book.quantity = Number(book.quantity) + 1;
+      }
+
+      renderAll();
+      showToast(`Đã ghi nhận trả sách cho phiếu ${loanId}. Số lượng tồn kho đã được cập nhật.`, 'success');
+    }
+
+    function extendLoanDueDate(loanId) {
+      const loan = state.loans.find((l) => l.id === loanId);
+      if (!loan || loan.status === 'Đã trả') return;
+
+      loan.dueDate = addDaysToDate(loan.dueDate, 7);
+      const todayStr = new Date().toISOString().split('T')[0];
+      loan.status = loan.dueDate < todayStr ? 'Quá hạn' : 'Đang mượn';
+
+      renderAll();
+      showToast(`Đã gia hạn thêm 7 ngày cho phiếu ${loanId} (Hạn mới: ${formatDateVN(loan.dueDate)}).`, 'success');
+    }
+
+    function renderLoansTable() {
+      const tbody = document.getElementById('loans-table-body');
+      const items = state.loanFilter === 'ALL'
+        ? state.loans
+        : state.loans.filter((l) => l.status === state.loanFilter);
+
+      if (items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-slate-500 text-sm">Không có phiếu mượn nào trong mục này.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = items.map((loan) => {
+        const reader = getReaderById(loan.readerId);
+        const book = getBookByCode(loan.bookCode);
+        const bookName = book ? book.title : `Sách mã ${loan.bookCode}`;
+
+        let badgeClass = 'bg-blue-50 text-blue-800 border border-blue-200';
+        if (loan.status === 'Quá hạn') {
+          badgeClass = 'bg-rose-50 text-rose-700 border border-rose-200';
+        } else if (loan.status === 'Đã trả') {
+          badgeClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        }
+
+        const isReturned = loan.status === 'Đã trả';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(loan.id)}</td>
+            <td class="py-3.5 px-3">
+              <div class="font-semibold text-slate-800">${escapeHtml(reader.name)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(reader.id)}</div>
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="font-medium text-slate-800 max-w-[220px] truncate" title="${escapeHtml(bookName)}">${escapeHtml(bookName)}</div>
+              <div class="text-xs text-slate-500">Mã: ${escapeHtml(loan.bookCode)}</div>
+            </td>
+            <td class="py-3.5 px-3 text-xs whitespace-nowrap">
+              <div>Mượn: <span class="font-medium text-slate-700">${formatDateVN(loan.borrowDate)}</span></div>
+              <div>Hạn: <span class="font-semibold ${loan.status === 'Quá hạn' ? 'text-rose-700' : 'text-slate-800'}">${formatDateVN(loan.dueDate)}</span></div>
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeClass}">${escapeHtml(loan.status)}</span>
+            </td>
+            <td class="py-3.5 px-3 text-right whitespace-nowrap">
+              ${isReturned
+                ? `<span class="text-xs text-slate-400 italic">Hoàn tất</span>`
+                : `<div class="inline-flex items-center gap-1.5">
+                    <button type="button" onclick="returnLoanBook('${escapeHtml(loan.id)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors">
+                      Trả sách
+                    </button>
+                    <button type="button" onclick="extendLoanDueDate('${escapeHtml(loan.id)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors">
+                      Gia hạn
+                    </button>
+                   </div>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // QUẢN TRỊ KHO SÁCH & ĐỘC GIẢ
+    // =========================================================================
+    function handleSaveBook(event) {
+      event.preventDefault();
+      const originalCode = document.getElementById('editing-book-original-code').value.trim();
+      const code = document.getElementById('book-code').value.trim().toUpperCase();
+      const year = Number(document.getElementById('book-year').value);
+      const title = document.getElementById('book-title').value.trim();
+      const author = document.getElementById('book-author').value.trim();
+      const category = document.getElementById('book-category').value;
+      const quantity = Number(document.getElementById('book-quantity').value);
+      const shelf = document.getElementById('book-shelf').value.trim();
+      const description = document.getElementById('book-desc').value.trim();
+
+      if (!code || !title || !author || !shelf) {
+        showToast('Vui lòng nhập đầy đủ các trường thông tin bắt buộc.', 'error');
+        return;
+      }
+
+      if (originalCode) {
+        // Cập nhật đầu sách hiện có
+        const duplicate = state.books.find((b) => b.code.toUpperCase() === code && b.code.toUpperCase() !== originalCode.toUpperCase());
+        if (duplicate) {
+          showToast(`Mã sách ${code} đã được sử dụng bởi đầu sách khác.`, 'error');
+          return;
+        }
+        const idx = state.books.findIndex((b) => b.code.toUpperCase() === originalCode.toUpperCase());
+        if (idx !== -1) {
+          state.books[idx] = {
+            ...state.books[idx],
+            code,
+            year,
+            title,
+            author,
+            category,
+            quantity,
+            shelf,
+            description: description || state.books[idx].description
+          };
+          resetBookForm();
+          renderAll();
+          showToast(`Đã cập nhật thông tin đầu sách "${title}" (${code}).`, 'success');
+        }
+      } else {
+        // Thêm mới đầu sách
+        if (getBookByCode(code)) {
+          showToast(`Mã sách ${code} đã tồn tại trong kho. Vui lòng chọn mã khác.`, 'error');
+          return;
+        }
+        state.books.unshift({
+          code,
+          year,
+          title,
+          author,
+          category,
+          quantity,
+          shelf,
+          featured: true,
+          description: description || 'Tài liệu mới được bổ sung vào kho sách thư viện.'
+        });
+        resetBookForm();
+        renderAll();
+        showToast(`Đã thêm mới đầu sách "${title}" (${code}) vào kho sách.`, 'success');
+      }
+    }
+
+    function startEditBook(code) {
+      const book = getBookByCode(code);
+      if (!book) return;
+
+      document.getElementById('editing-book-original-code').value = book.code;
+      document.getElementById('book-code').value = book.code;
+      document.getElementById('book-year').value = book.year;
+      document.getElementById('book-title').value = book.title;
+      document.getElementById('book-author').value = book.author;
+      document.getElementById('book-category').value = book.category;
+      document.getElementById('book-quantity').value = book.quantity;
+      document.getElementById('book-shelf').value = book.shelf;
+      document.getElementById('book-desc').value = book.description || '';
+
+      document.getElementById('book-form-title').textContent = `Chỉnh sửa sách (${book.code})`;
+      document.getElementById('book-submit-btn').textContent = 'Lưu thay đổi';
+      document.getElementById('cancel-edit-book-btn').classList.remove('hidden');
+
+      switchAdminSubtab('books');
+      document.getElementById('book-title').focus();
+    }
+
+    function resetBookForm() {
+      document.getElementById('book-form').reset();
+      document.getElementById('editing-book-original-code').value = '';
+      document.getElementById('book-year').value = 2025;
+      document.getElementById('book-quantity').value = 5;
+      document.getElementById('book-form-title').textContent = 'Thêm đầu sách mới';
+      document.getElementById('book-submit-btn').textContent = 'Thêm vào kho sách';
+      document.getElementById('cancel-edit-book-btn').classList.add('hidden');
+    }
+
+    function openDeleteBookModal(code) {
+      const book = getBookByCode(code);
+      if (!book) return;
+      state.pendingDeleteBookCode = book.code;
+      document.getElementById('delete-book-message').textContent =
+        `Bạn có chắc chắn muốn xóa đầu sách "${book.title}" (Mã: ${book.code}) khỏi danh mục kho sách không?`;
+
+      const modal = document.getElementById('delete-book-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById('delete-book-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.pendingDeleteBookCode = null;
+    }
+
+    document.getElementById('confirm-delete-book-btn').addEventListener('click', function () {
+      const code = state.pendingDeleteBookCode;
+      if (!code) return;
+      const book = getBookByCode(code);
+      state.books = state.books.filter((b) => b.code !== code);
+      if (document.getElementById('editing-book-original-code').value === code) {
+        resetBookForm();
+      }
+      closeDeleteModal();
+      renderAll();
+      showToast(`Đã xóa đầu sách "${book ? book.title : code}" khỏi hệ thống.`, 'warning');
+    });
+
+    function renderAdminBooksTable() {
+      const tbody = document.getElementById('admin-books-tbody');
+      const totalCopies = state.books.reduce((s, b) => s + Number(b.quantity || 0), 0);
+      document.getElementById('admin-books-total-badge').textContent = `${state.books.length} đầu sách • ${totalCopies} cuốn`;
+
+      if (state.books.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500">Kho sách hiện chưa có đầu sách nào.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.books.map((b) => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(b.code)}</td>
+          <td class="py-3 px-3">
+            <div class="font-semibold text-slate-900">${escapeHtml(b.title)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(b.author)} (${b.year})</div>
+          </td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700">${escapeHtml(b.category)}</span>
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(b.shelf)}</td>
+          <td class="py-3 px-3 text-center whitespace-nowrap">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${Number(b.quantity) > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+              ${Number(b.quantity)}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="startEditBook('${escapeHtml(b.code)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-900 transition-colors">
+                Sửa
+              </button>
+              <button type="button" onclick="openDeleteBookModal('${escapeHtml(b.code)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition-colors">
+                Xóa
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAdminReaders() {
+      const tbody = document.getElementById('admin-readers-tbody');
+      const activeCount = state.readers.filter((r) => r.active).length;
+      document.getElementById('admin-readers-badge').textContent = `${activeCount} thẻ đang hoạt động / ${state.readers.length} độc giả`;
+
+      tbody.innerHTML = state.readers.map((r) => {
+        const borrowingCount = countReaderActiveLoans(r.id);
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.id)}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
+            <td class="py-3.5 px-4 text-slate-600">${escapeHtml(r.classDept)}</td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-bold ${borrowingCount > 0 ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-600'}">
+                ${borrowingCount}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${r.active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
+                ${r.active ? 'Đang hoạt động' : 'Tạm khóa thẻ'}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // KHÔI PHỤC DỮ LIỆU MẪU & RENDER TỔNG HỢP
+    // =========================================================================
+    function resetDemoData() {
+      state.books = structuredClone(INITIAL_BOOKS);
+      state.readers = structuredClone(INITIAL_READERS);
+      state.loans = structuredClone(INITIAL_LOANS);
+      state.loanFilter = 'ALL';
+      resetBookForm();
+      clearHomeSearch();
+      setLoanFilter('ALL');
+      renderAll();
+      showToast('Đã khôi phục toàn bộ dữ liệu mẫu thư viện ban đầu.', 'success');
+    }
+
+    function renderAll() {
+      renderHomeStats();
+      renderHomeFeatured();
+      renderCatalog();
+      populateLoanFormOptions();
+      renderLoansTable();
+      renderAdminBooksTable();
+      renderAdminReaders();
+    }
+
+    // Khởi tạo ứng dụng khi tải trang
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
